@@ -12,3 +12,7 @@ The whole game is one file, `index.html`, with no build step. Saves are kept in 
 3. Commit to `main`. GitHub Pages republishes automatically in a minute or two.
 
 Saves carry over between updates because the save key stays the same.
+
+## Copyright
+
+© 2026 Turnbuckle Tycoon. All rights reserved. No permission is granted to copy, modify or distribute this game. See [LICENSE](LICENSE).
