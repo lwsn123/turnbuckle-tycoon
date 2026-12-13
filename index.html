@@ -292,6 +292,7 @@ canvas.pt.sf,.sf.vac{width:48px;height:48px;border-radius:10px;flex:none;margin-
 .bkbox{margin-top:10px;padding:12px;border-radius:12px;background:#120c0e;border:1px dashed var(--gold)}.bkbox small{color:var(--dim)}.bkc{font-family:'Press Start 2P',monospace;font-size:20px;color:var(--gold);letter-spacing:3px;margin:8px 0 2px;user-select:all}
 #app .bank{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;width:calc(100% + 28px);box-sizing:border-box;min-height:0;margin:0 -14px 10px;padding:9px 14px;border-radius:0;background:#120c0e;border:none;border-bottom:2px solid var(--gold);text-align:left;font-weight:400;position:sticky;top:0;z-index:6}.bank .bk1{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:1px}.bank b{font-size:20px;color:var(--gold)}.bank b.neg{color:#ff6b6b}.bank .bk2{font-size:12px;color:#f1e6df;margin-left:auto}.bank i{font-style:normal;font-weight:700}.bank i.pos{color:#2fd18b}.bank i.neg{color:#ff6b6b}
 .fmem{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}.fmem div{display:flex;flex-direction:column;align-items:center;width:68px;text-align:center}.fmem canvas.pt{width:60px;height:60px;border-radius:10px;image-rendering:pixelated;border:2px solid #ffcf5655}.fmem .fmg canvas.pt{border-color:var(--gold);border-style:dashed}.fmem small i{color:var(--gold);font-style:normal;font-size:10px}.fmem small{font-size:11px;line-height:1.2;margin-top:3px}#app button.fch{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px}.fch canvas.pt{width:28px;height:28px;border-radius:6px;image-rendering:pixelated}
+.goal{margin-top:8px;padding:10px;border-radius:12px;background:#120c0e;border:1px solid #ffcf5655}.goal small{color:var(--dim)}.goal .bar{margin:6px 0 4px}
 @media(prefers-reduced-motion:reduce){#app>*,.sat .bar i,nav button.on svg{animation:none}button{transition:none}}
 </style></head><body>
 <main id="app"><p>Loading the arena…</p></main>
@@ -601,6 +602,24 @@ function satList(){ensureBiz();const g=S.board.goal,sp=S.spons,T=S.tv,D=S.emp.sd
  ['Fans',S.sent,'Want good shows, title changes, PPV payoffs and fair ticket prices.']]}
 const mood=v=>v==null?'–':v>=80?'Delighted':v>=60?'Happy':v>=40?'Uneasy':v>=20?'Unhappy':'Furious';
 function satPanel(full){return`<div class="sat">${satList().map(([n,v,w])=>`<div><div class="row" style="justify-content:space-between"><b>${n}</b><span class="${v==null?'':v>=60?'pos':v<40?'neg':''}">${v==null?'None yet':Math.round(v)+' '+mood(v)}</span></div><div class="bar"><i style="width:${v==null?0:Math.round(v)}%;background:${v==null?'#555':v>=60?'#2ec4b6':v>=40?'#e0a100':'#d7263d'}"></i></div>${full?`<small>${esc(w)}</small>`:''}</div>`).join('')}</div>`}
+const GSTAT={str:['STR','Strength','💪'],spd:['SPD','Speed','⚡'],tech:['TEC','Technique','🧠'],cha:['MIC','Mic skills','🎤']};let trEd=null,trK='str';
+function trCap(){const E=S.emp;return 60+(E.pc||0)*7+(E.staff.trn||0)*3}
+function trSlots(){const E=S.emp;return 3+(E.pc||0)*2+(E.staff.trn||0)*2}
+function trRate(w){const E=S.emp;return .35+(E.pc||0)*.12+(E.staff.trn||0)*.1+(w.morale>=70?.08:w.morale<35?-.12:0)}
+function trFee(){return Math.round((250+(S.emp.pc||0)*60)*CI()/10)*10}
+function goalWeek(news,out,cost){const G=S.roster.filter(w=>w.goal&&!w.guest);if(!G.length)return;let fee=0;
+ for(const w of G){const g=w.goal;fee+=trFee();if(w.inj){continue}g.p=(g.p||0)+trRate(w);while(g.p>=1&&w[g.k]<g.to){w[g.k]++;g.p-=1}
+  if(w[g.k]>=g.to){news.push(`🎯 ${w.name} hit their training goal: ${GSTAT[g.k][1]} ${g.to}!`);out.push(`${w.name} reached their ${GSTAT[g.k][1].toLowerCase()} goal (${g.to}).`);w.morale=clamp(w.morale+5,0,100);delete w.goal}}
+ if(fee)cost.push(['Training goals',fee])}
+function goalBox(w){if(!S.roster.includes(w)||w.guest)return'';const cap=trCap(),busy=S.roster.filter(x=>x.goal).length,sl=trSlots();
+ if(w.goal){const g=w.goal,st=GSTAT[g.k],from=g.from??w[g.k],pct=Math.round(clamp((w[g.k]-from)/Math.max(1,g.to-from),0,1)*100),wk=Math.ceil((g.to-w[g.k]-(g.p||0))/Math.max(.1,trRate(w)));
+  return`<div class="goal"><div class="row" style="justify-content:space-between;align-items:center"><b>🎯 ${st[2]} ${st[1]}: ${w[g.k]} → ${g.to}</b><button data-tr="stop:${w.id}" class="gren">Stop</button></div><div class="bar"><i style="width:${pct}%;background:var(--gold)"></i></div><small>About ${wk} week${wk===1?'':'s'} to go · ${money(trFee())}/show${w.inj?' · paused while injured':''}</small></div>`}
+ if(trEd!==w.id)return`<button data-tr="open:${w.id}" class="gren" style="margin-top:6px">🎯 Set a training goal</button>`;
+ const v=w[trK],opts=[3,5,10].map(d=>Math.min(cap,v+d)).filter((x,i,a)=>x>v&&a.indexOf(x)===i);
+ return`<div class="goal"><b>🎯 Training goal for ${esc(w.name)}</b><p class="note" style="margin:4px 0">Pick a skill and a target. Better facilities and trainers mean faster progress and a higher ceiling (now ${cap}). ${busy}/${sl} training spots in use.</p><div class="chips">${Object.entries(GSTAT).map(([k,x])=>`<button data-tr="k:${w.id}:${k}" class="${trK===k?'on':''}">${x[2]} ${x[0]} ${w[k]}</button>`).join('')}</div><div class="chips" style="margin-top:6px">${opts.length?opts.map(t=>`<button data-tr="set:${w.id}:${t}" ${busy>=sl?'disabled':''}>Target ${t} (+${t-v})</button>`).join(''):`<span class="note">${GSTAT[trK][1]} is already at the ceiling (${cap}). Upgrade the performance center or trainers to go higher.</span>`}<button data-tr="close:${w.id}" class="gren">Cancel</button></div>${busy>=sl?'<p class="note">All training spots are full. Stop a goal or upgrade your facilities.</p>':''}<small>${money(trFee())} per show while training</small></div>`}
+function trAct(q){const[a,id,x]=q.split(':'),w=byId(id);if(!w)return;if(a==='open'){trEd=id;trK='str';return}if(a==='close'){trEd=null;return}if(a==='k'){trK=x;return}
+ if(a==='set'){if(S.roster.filter(z=>z.goal).length>=trSlots())return;w.goal={k:trK,to:+x,from:w[trK],p:0,start:S.week};trEd=null;toast(`${w.name} starts training ${GSTAT[trK][1].toLowerCase()} to ${x}`);return}
+ if(a==='stop'){delete w.goal;return}}
 function pcTrain(news){const E=S.emp,L=E.pc,tr=E.staff.trn;if(!L&&!tr)return 0;let n=0;const sts=Object.entries(PCX).filter(([k,x])=>E.pcx[k]&&x.st).map(([k,x])=>x.st);const pool=sts.length?sts:['str','spd','tech'],cap=58+L*7+tr*3;
  for(const w of[...S.roster,...S.dev]){if(w.inj)continue;if(Math.random()<.04+L*.06+tr*.05+(S.dev.includes(w)?.08:0)){const k=pick(pool);if(w[k]<cap&&w[k]<99){w[k]++;n++}}}
  if(L>=2&&S.week%6===0){const w=genW(45,52+L*3);w.fee=0;w.gimmick=w.gimmick;w.grad=1;if(E.hop&&S.dev.length<DCAP){S.dev.push(w);news.push(`${w.name} graduates from the ${S.fed.abbr} ${PCL[L].n.toLowerCase()} and joins ${devName()}.`)}else{S.fa.unshift(w);news.push(`${w.name} graduates from the ${S.fed.abbr} ${PCL[L].n.toLowerCase()} and is ready to sign for free.`)}}
@@ -621,7 +640,7 @@ function empMoney({avg,ppv,merch,results,news,out}){const E=S.emp,inc=[],cost=[]
  // injuries
  const med=E.staff.med,rh=E.pcx.rehab?1:0;for(const w of S.roster)if(w.inj>0)w.inj--;
  for(const r of results)if(r.type==='match')for(const w of r.ws){const p=(.025+(['nodq','cage','ladder','lms'].includes(r.stip)?.03:0))*(1-.22*med)*(rh?.7:1)*(1+(S.jet||0)/120);if(Math.random()<p){w.inj=Math.max(1,RI(2,5)-med-rh);news.push(`${w.name} was injured and is out for ${w.inj} week${w.inj>1?'s':''}.`);out.push(`${w.name} is injured (${w.inj} week${w.inj>1?'s':''}).`)}}
- devShow(news,out,inc,cost);const tn=pcTrain(news);if(tn)out.push(`Training: ${tn} stat point${tn>1?'s':''} gained across the roster this week.`);
+ devShow(news,out,inc,cost);goalWeek(news,out,cost);const tn=pcTrain(news);if(tn)out.push(`Training: ${tn} stat point${tn>1?'s':''} gained across the roster this week.`);
  return{inc,cost,incT:inc.reduce((t,x)=>t+x[1],0),costT:cost.reduce((t,x)=>t+x[1],0)}}
 function buyPromo(i){const r=S.rivals[i],pr=buyPrice(r);if(!r||S.cash<pr||S.rep<40)return;S.cash-=pr;ensureEmp();
  const gain=Math.round(r.f*.5);S.fans+=gain;S.rep=clamp(S.rep+5,0,100);let joined=0;
@@ -1635,6 +1654,7 @@ function brandEmblem(px){const k='tb'+(BRN++);const sh='M50 3L87 16L97 50L87 84L
 function brandLogo(px,stack){return`<div class="tblogo ${stack?'st':''}">${brandEmblem(px)}<div class="tbwm"><span class="tb1">TURNBUCKLE</span><span class="tb2"><i></i>TYCOON<i></i></span><span class="tb3">Build Your Wrestling Empire</span></div></div>`}
 
 const DEVLOG=[
+['13 Dec','Training goals',['Set a training goal for any wrestler: pick a skill and a target, and watch them improve week by week.']],
 ['13 Dec','Faction faces and managers',['Faction lists and member pickers now show every wrestler\'s face.','Give a faction a manager who backs up every member.']],
 ['13 Dec','Bank balance on every page',['Your bank balance, last show profit and payroll now sit at the top of every page.']],
 ['13 Dec','Short backup codes',['Copy buttons for your backup code.','Backup codes are now short (like TT-7K3Q9X), shown on screen and always restore your latest week.','The full offline code is about 3 times shorter.','The logo now carries the tagline Build Your Wrestling Empire.']],
@@ -1899,7 +1919,7 @@ function wCard(w,extra){
  const tags=`<span class="tag ${w.align.toLowerCase()}">${w.align}</span><span class="tag">${w.div==='W'?"Women's":"Men's"}</span>${w.morale<30?'<span class="tag warn">Unhappy</span>':''}${w.inj?`<span class="tag warn">Injured · ${w.inj} wk${w.inj>1?'s':''}</span>`:''}${w.grad?'<span class="tag">Academy graduate</span>':''}${w.guest?`<span class="tag gold">${GT[w.guest.t].e} Guest star</span>`:''}${S.roster.includes(w)&&w.con!=null&&w.con<=4?'<span class="tag warn">Expiring</span>':''}${heldBy(w).map(t=>`<span class="tag gold">${t.s} Champ</span>`).join('')}`;
  return`<div class="card"><div class="w"><div class="ovw"><canvas class="pt" data-id="${w.id}" width="32" height="32"></canvas><span class="ovb ${ovCls(OV(w))}" title="Overall rating">${OV(w)}</span></div><div><div class="nm">${esc(w.name)}</div><div class="meta">${esc(w.gimmick||'')} · ${w.style}</div><div class="bio">From ${esc(w.from)} · ${w.wt} lbs · ${wclass(w)}</div><div class="meta">${money((S.dev||[]).includes(w)?devPay(w):w.sal)}/show${w.wins+w.losses?` · ${w.wins}-${w.losses}`:''}</div>${S.roster.includes(w)&&mgrOf(w)?`<div class="meta" style="color:var(--gold)">Managed by ${esc(mgrOf(w).name)}</div>`:''}${w.con!=null&&S.roster.includes(w)?`<div class="meta ${w.con<=4?'neg':''}">Contract: ${w.con} week${w.con===1?'':'s'} left</div>`:''}<div>${tags}</div></div>${extra||''}</div>
 <div class="attrs"><div class="ova"><b>${OV(w)}</b>OVR</div><div><b>${w.str}</b>STR</div><div><b>${w.spd}</b>SPD</div><div><b>${w.tech}</b>TEC</div><div><b>${w.cha}</b>MIC</div><div><b>${w.pop}</b>POP</div></div>
-<div class="meta" style="font-size:13px;margin-top:6px;color:var(--dim)">Finisher: ${esc(w.fin)} · Morale ${Math.round(w.morale)}</div><div class="bar"><i style="width:${w.morale}%;background:${w.morale<30?'#e0a100':'var(--acc)'}"></i></div></div>`;
+<div class="meta" style="font-size:13px;margin-top:6px;color:var(--dim)">Finisher: ${esc(w.fin)} · Morale ${Math.round(w.morale)}</div><div class="bar"><i style="width:${w.morale}%;background:${w.morale<30?'#e0a100':'var(--acc)'}"></i></div>${goalBox(w)}</div>`;
 }
 let packMode='',packText='',splitArm=null;
 function mgrCard(){ensureMgrs();const opt=m=>`<option value="">No client</option>`+S.roster.map(w=>`<option value="${w.id}" ${m.client===w.id?'selected':''}>${esc(w.name)}${mgrOf(w)&&mgrOf(w)!==m?' (has a manager)':''}</option>`).join('');
@@ -2511,6 +2531,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.idea){const[k,x,y,ag,tp]=t.dataset.idea.split(':'),A=byId(x),B=byId(y);if(!A||!B)return;ensurePPV();if(k==='story'){const an=ANGLES[ag]?ag:'disrespect',ty=['long','epic'].includes(tp)?tp:'short';if(S.stories.length>=5)return;S.stories.push({id:'s'+(uid++),ka:x,kb:y,type:ty,angle:an,heat:15+ANGLES[an].b+RI(-5,8),start:S.week,ends:S.ppv.week+(ty==='long'?4:ty==='epic'?8:0)});S.news.unshift(VAR(`New rivalry: ${A.name} vs ${B.name} (${ANGLES[an].n}).`,`Bad blood: ${A.name} and ${B.name} are on a collision course.`,`${A.name} has ${B.name} in their sights. ${ANGLES[an].n} is the story.`))}else if(!teamOf(A)&&!teamOf(B)){const nm=teamName(A.div);S.teams.push({id:'t'+(uid++),name:nm,a:x,b:y,wins:0,losses:0,exp:0});S.news.unshift(VAR(`${A.name} and ${B.name} form a new tag team: ${nm}!`,`It's official: ${A.name} and ${B.name} are teaming up as ${nm}.`,`Tag division shake-up as ${A.name} and ${B.name} join forces as ${nm}.`))}save();render();return}
  if(t.dataset.gren){gEdit=t.dataset.gren;render();setTimeout(()=>{const i=$('#gnm');if(i){i.focus();i.select()}},30);return}
   if(t.dataset.gsave){const id=t.dataset.gsave,v=($('#gnm').value||'').trim().slice(0,28),w=[...S.roster,...S.gOff.map(o=>o.w)].find(x=>x.id===id);if(w&&v){const old=w.name;w.name=v;if(old!==v)S.news.unshift(`${old} will now be known as ${v}.`);save()}gEdit=null;render();return}
+  if(t.dataset.tr){trAct(t.dataset.tr);save();render();return}
   if(t.dataset.stm){stMode=+t.dataset.stm;stPk={a:'',b:'',open:0};render();return}
   if(t.dataset.rsp){const k=+t.dataset.rsp;stPk.open=stPk.open===k?0:k;render();return}
   if(t.dataset.rspk){if(stPk.open===1)stPk.a=t.dataset.rspk;else stPk.b=t.dataset.rspk;stPk.open=stPk.open===1&&!stPk.b?2:0;render();return}
