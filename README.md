@@ -1,7 +1,7 @@
 # Turnbuckle Tycoon
 
 A wrestling federation management sim with pixel-character matches. Play it at:
-https://liamlwsn123.github.io/turnbuckle-tycoon/
+https://lwsn123.github.io/turnbuckle-tycoon/
 
 The whole game is one file, `index.html`, with no build step. Saves are kept in your browser (localStorage), per device.
 
